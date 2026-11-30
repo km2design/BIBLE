@@ -3,6 +3,7 @@ import {
   addDaysKey,
   dateKey,
   getSampleStoryForDate,
+  samplePoolTitles,
   weekDatesFrom,
   type DailyStory,
   type WisdomKind,
@@ -240,7 +241,27 @@ export function adminImagePreviewUrl(date: string, bust?: number): string {
   return `/api/admin/story/image?date=${encodeURIComponent(date)}${q}`
 }
 
+async function listRecentTitles(limit = 45): Promise<string[]> {
+  try {
+    const rows = await sql<{ title: string }>(
+      `select coalesce(payload->>'title', '') as title
+       from daily_stories
+       where story_date >= $1::date
+         and source in ('approved', 'grok', 'sample', 'draft')
+       order by story_date desc
+       limit $2`,
+      [DAILY_ARCHIVE_START, limit],
+    )
+    const titles = rows.map((r) => r.title.trim()).filter(Boolean)
+    // Also avoid the static sample-pool titles so we don't regenerate the same fallbacks.
+    return [...new Set([...titles, ...samplePoolTitles()])]
+  } catch {
+    return samplePoolTitles()
+  }
+}
+
 async function callGrok(date: string, apiKey: string): Promise<DailyStory | null> {
+  const avoidTitles = await listRecentTitles()
   const res = await fetch('https://api.x.ai/v1/chat/completions', {
     method: 'POST',
     headers: {
@@ -249,10 +270,13 @@ async function callGrok(date: string, apiKey: string): Promise<DailyStory | null
     },
     body: JSON.stringify({
       model: GROK_MODEL,
-      temperature: 0.85,
+      temperature: 0.9,
       messages: [
         { role: 'system', content: CHAJI_TEXT_SYSTEM },
-        { role: 'user', content: buildChajiTextUserPrompt(date, KINDS) },
+        {
+          role: 'user',
+          content: buildChajiTextUserPrompt(date, KINDS, { avoidTitles }),
+        },
       ],
     }),
   })
@@ -275,10 +299,16 @@ async function callGrok(date: string, apiKey: string): Promise<DailyStory | null
     ? parsed.wisdomKind
     : '反思') as WisdomKind
 
+  const title = (parsed.title || '').trim()
+  if (!title || avoidTitles.includes(title)) {
+    // Duplicate / empty title — treat as failed generation so caller can fall back uniquely.
+    return null
+  }
+
   return {
     date,
     characterId: parsed.characterId || 'siuyau',
-    title: parsed.title || '茶記今日',
+    title,
     story: parsed.story || '',
     verseRef: parsed.verseRef || '詩篇 23:1',
     verse: parsed.verse || '耶和華是我的牧者，我必不致缺乏。',
