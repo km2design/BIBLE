@@ -24,8 +24,17 @@ export default function PrivacyPage() {
             的資料庫，供當日／往日頁面顯示；版主可回覆或刪除。
           </li>
           <li>
+            <strong>留言檢舉</strong>
+            ：你可對公開留言按「檢舉」並選擇原因；系統會記錄檢舉原因與用於防濫用的
+            IP（不建立用戶檔案）。多次獨立檢舉後留言可能暫時隱藏，待版主覆核。
+          </li>
+          <li>
             <strong>技術防護</strong>：為防止濫用，短時間內會以 IP
             位址做請求頻率限制（不建立用戶檔案）。
+          </li>
+          <li>
+            <strong>聖經續讀</strong>
+            ：上次閱讀的書卷章節只存在你裝置的本機儲存，不上傳伺服器。
           </li>
           <li>
             <strong>用量統計</strong>
@@ -58,7 +67,7 @@ export default function PrivacyPage() {
       <section className="legal-block">
         <h2>聯絡</h2>
         <p>若需刪除留言或查詢資料處理，請透過你取得本 App 連結的教會／服事單位聯絡版主。</p>
-        <p className="legal-updated">最近更新：2026-11-25</p>
+        <p className="legal-updated">最近更新：2026-11-30</p>
       </section>
     </main>
   )
