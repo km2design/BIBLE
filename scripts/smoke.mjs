@@ -318,6 +318,13 @@ const historyApi = await page.evaluate(async () => {
 })
 const early = (historyApi.items || []).filter((i) => i.date < '2026-11-18')
 ok('archive starts at day one', early.length === 0, JSON.stringify(early))
+const titleCounts = {}
+for (const item of historyApi.items || []) {
+  const t = item.title || ''
+  titleCounts[t] = (titleCounts[t] || 0) + 1
+}
+const dupTitles = Object.entries(titleCounts).filter(([, n]) => n > 1)
+ok('history titles unique', dupTitles.length === 0, JSON.stringify(dupTitles))
 const preCutover = await page.evaluate(async () => {
   const a = await fetch('/api/daily?date=2026-11-16')
   const b = await fetch('/api/daily?date=2026-11-17')

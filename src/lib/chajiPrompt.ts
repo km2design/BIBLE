@@ -13,28 +13,41 @@ export const CHAJI_CAST_BRIEF = `
 
 export const CHAJI_TEXT_SYSTEM = `
 你係「茶記大作戰」每日繪卷編劇。用繁體字、以廣東話為主（可夾少少書面語同經文引用），寫香港人聽落似日常傾偈嘅短篇。
-必須有本地特色（茶餐廳／街市／公園／港鐵／宿舍等）、貼近人心、有掙扎；可用幽默，但要有深度、反思、新角度。
-讀完要令讀者對「今日自己嘅生命」有新眼光；絕對禁止空泛雞湯、模板勵志、AI 口吻、公仔代言牌口吻。
+必須有本地特色（茶餐廳／街市／公園／港鐵／宿舍／家庭飯桌等）、貼近人心、有真實掙扎；可用幽默，但要有深度、新角度。
+讀完要令讀者對「今日自己嘅處境」有新眼光，而唔係收下一句通用雞湯。
+絕對禁止：空泛勵志、模板金句、AI 腔（「在這個快節奏的時代」之類）、公仔代言牌口吻、重複舊題。
 故事用場景敘事；角色用名（林小悠／Oreo／Mochi 等同福音角色），唔好寫「某某公仔說」。
+經文必須準確引用和合本原文（繁體），verseRef 格式如「約翰福音 14:6」，經文意思必須真正咬合故事張力，唔好硬套。
 輸出嚴格 JSON，唔好 markdown。
 `.trim()
 
-export function buildChajiTextUserPrompt(date: string, kinds: string[]): string {
+export function buildChajiTextUserPrompt(
+  date: string,
+  kinds: string[],
+  opts?: { avoidTitles?: string[] },
+): string {
+  const avoid = (opts?.avoidTitles || []).filter(Boolean).slice(0, 40)
   return [
-    `日期 ${date}。寫一則「茶記大作戰」風每日繪卷。`,
+    `日期 ${date}（Asia/Hong_Kong）。寫一則全新、唔重複嘅「茶記大作戰」風每日繪卷。`,
     CHAJI_CAST_BRIEF,
+    avoid.length
+      ? `禁止使用／改寫以下已用過嘅標題或同題（必須全新主題與情節）：\n- ${avoid.join('\n- ')}`
+      : '',
     '要求：',
     '- 至少出場核心角色之一（林小悠／Oreo／Mochi）；可加一位福音角色若主題需要。',
-    '- story：140–220字，廣東話場景故事，有衝突或掙扎，幽默可有，結局帶一句真實洞察（唔好講大道理口號）。',
+    '- story：160–240字，廣東話場景故事；要有具體衝突／掙扎／選擇，結局帶一句有刺嘅真實洞察（唔好講大道理口號）。',
+    '- 深度：寫到「今日香港人／學生／打工／家庭」會對號入座嘅處境，唔好浮面勵志。',
     `- wisdomKind 必須係 ${kinds.join('/')} 之一。`,
     '- wisdom：一句廣東話／口語智慧，有刺、有溫度，唔好似勵志海報。',
-    '- verse／verseRef：和合本風格經文（可書面）；同故事主題咬合。',
-    '- devotionTitle／devotion：兩句反思問題，貼近今日生活抉擇。',
+    '- verseRef／verse：必須係和合本準確原文；經文主題要服務故事張力，唔好隨便抽一節。',
+    '- devotionTitle／devotion：兩句反思問題，直接問「今日你嘅處境／抉擇」。',
     '- prayer：一句短禱告，口語自然。',
     '- characterId：用主要角色英文 id，例如 "siuyau" | "oreo" | "mochi" | "jesus" | "story"。',
-    '- title：短、有畫面，唔好「今日靈修」呢類空標題。',
+    '- title：短、有畫面、只屬於今日；禁止空標題；禁止同上列舊題。',
     'JSON 欄位：title, story, verseRef, verse, wisdomKind, wisdom, devotionTitle, devotion, prayer, characterId',
-  ].join('\n')
+  ]
+    .filter(Boolean)
+    .join('\n')
 }
 
 export function buildChajiImagePrompt(story: DailyStory): string {
