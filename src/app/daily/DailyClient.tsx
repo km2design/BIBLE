@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useState } from 'react'
 import { AudioControls } from '../../components/AudioControls'
 import { CommentSection } from '../../components/CommentSection'
+import { DailyShareButton } from '../../components/DailyShareButton'
 import type { DailyStory } from '../../data/dailyStories'
 import { DAILY_ARCHIVE_START, dateKey } from '../../data/dailyStories'
 import { useAudioSettings } from '../../context/AudioSettings'
@@ -158,6 +159,7 @@ function DailyClientInner() {
             <span className="wisdom-tag">{story.wisdomKind}</span>
             <h1>{story.title}</h1>
             <p className="daily-story">{story.story}</p>
+            <DailyShareButton date={viewDate} title={story.title} wisdom={story.wisdom} />
           </section>
 
           <section className="daily-block verse-block">

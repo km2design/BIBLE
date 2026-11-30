@@ -10,6 +10,7 @@ import {
   type BibleBookMeta,
   type BibleIndex,
 } from '../../../../data/bible'
+import { writeBibleProgress } from '../../../../lib/bibleProgress'
 import { BibleSearch } from '../../BibleSearch'
 
 export function ChapterReader({ bookId, chapter }: { bookId: string; chapter: number }) {
@@ -54,6 +55,19 @@ export function ChapterReader({ bookId, chapter }: { bookId: string; chapter: nu
     else if (next) nextHref = `/bible/${next.id}/1`
     return { prevHref, nextHref }
   }, [index, book, chapter])
+
+  useEffect(() => {
+    if (!book || !chapterData) return
+    const hash = typeof window !== 'undefined' ? window.location.hash : ''
+    const verse =
+      hash.startsWith('#v') && /^\d+$/.test(hash.slice(2)) ? Number(hash.slice(2)) : undefined
+    writeBibleProgress({
+      bookId: book.id,
+      bookName: book.name,
+      chapter,
+      verse,
+    })
+  }, [book, chapterData, chapter])
 
   useEffect(() => {
     if (!chapterData) return

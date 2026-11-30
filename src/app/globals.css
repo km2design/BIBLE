@@ -1462,6 +1462,24 @@ button.back-link {
   color: var(--ink-muted);
 }
 
+.daily-share {
+  margin-top: 1.1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1rem;
+}
+
+.daily-share-status {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ink-dim);
+}
+
+.home-continue {
+  margin: 0 0 0.75rem;
+}
+
 .wisdom-tag {
   display: inline-block;
   padding: 0.25rem 0.7rem;
@@ -1592,6 +1610,67 @@ button.back-link {
   color: var(--ink-dim);
   font-size: 0.9rem;
   border-bottom: none !important;
+}
+
+.comment-actions {
+  margin-top: 0.45rem;
+}
+
+.comment-report-btn {
+  appearance: none;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.78rem;
+  color: var(--ink-dim);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.comment-report-btn:hover {
+  color: var(--gold-soft);
+}
+
+.comment-report-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.55rem 0.75rem;
+  margin-top: 0.35rem;
+}
+
+.comment-report-box label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.comment-report-box select {
+  font: inherit;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.4rem 0.55rem;
+}
+
+.comment-reported,
+.comment-report-status {
+  font-size: 0.78rem;
+  color: var(--ink-dim);
+}
+
+.comment-report-status {
+  margin: 0 0 0.75rem;
+}
+
+.admin-comment-list li.has-reports {
+  border-left: 2px solid rgba(224, 160, 160, 0.55);
+  padding-left: 0.65rem;
 }
 
 .matthew-track {
