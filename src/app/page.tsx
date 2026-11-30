@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { HomeBibleContinue } from '../components/HomeBibleContinue'
 import { CHAJI_INTRO, chajiEpisodes, episodesInSeries } from '../data/chaji'
 
 export default function HomePage() {
@@ -45,6 +46,7 @@ export default function HomePage() {
       <section className="home-strip">
         <h2>和合本聖經</h2>
         <p className="section-lead">完整 66 卷公眾領域和合本，自由選書、章、節閱讀。</p>
+        <HomeBibleContinue />
         <Link className="btn soft" href="/bible">
           打開聖經
         </Link>

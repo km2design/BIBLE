@@ -108,11 +108,35 @@ if (adminMe.status === 503) {
     await page.waitForTimeout(1000)
     ok('admin image preview', await page.locator('.admin-image-preview img').isVisible())
     ok('admin text editor', await page.getByText('② 批改文稿').isVisible())
-    await page.getByRole('button', { name: /預產文字/ }).click()
-    await page.waitForTimeout(2500)
+    // Skip live 預產文字 (xAI can exceed 2 minutes); fill the editor manually for smoke.
     const titleBox = page.locator('.admin-story input').nth(1)
     await titleBox.fill('煙測明日標題')
     await page.locator('textarea').nth(0).fill('煙測故事正文，可批改後再核准。')
+    // Ensure remaining required fields have enough content if empty.
+    const verseBox = page.locator('.admin-story textarea').nth(1)
+    if (((await verseBox.inputValue()) || '').trim().length < 2) {
+      await verseBox.fill('煙測經文')
+    }
+    const wisdomBox = page.locator('.admin-story textarea').nth(2)
+    if (((await wisdomBox.inputValue()) || '').trim().length < 2) {
+      await wisdomBox.fill('煙測智慧一句')
+    }
+    const devotionBox = page.locator('.admin-story textarea').nth(3)
+    if (((await devotionBox.inputValue()) || '').trim().length < 2) {
+      await devotionBox.fill('煙測靈修正文。')
+    }
+    const prayerBox = page.locator('.admin-story textarea').nth(4)
+    if (((await prayerBox.inputValue()) || '').trim().length < 2) {
+      await prayerBox.fill('煙測禱告。')
+    }
+    const verseRef = page.locator('.admin-story input').nth(2)
+    if (((await verseRef.inputValue()) || '').trim().length < 1) {
+      await verseRef.fill('詩篇 23:1')
+    }
+    const devotionTitle = page.locator('.admin-story input').nth(3)
+    if (((await devotionTitle.inputValue()) || '').trim().length < 1) {
+      await devotionTitle.fill('煙測靈修')
+    }
     ok('admin gen image button', await page.getByRole('button', { name: 'GEN 圖', exact: true }).isVisible())
     ok('admin regen image button', await page.getByRole('button', { name: '再 GEN 圖' }).isVisible())
     const previewBefore = await page.locator('.admin-image-preview img').getAttribute('src')
@@ -296,6 +320,22 @@ ok(
 )
 ok('daily wisdom', await page.getByText('人生智慧').isVisible())
 ok('daily devotion', await page.getByText('當日靈修反思').isVisible())
+ok('daily share button', await page.getByRole('button', { name: '分享今日繪卷' }).isVisible())
+const ogMeta = await page.evaluate(async () => {
+  const html = await (await fetch('/daily')).text()
+  const pick = (re) => {
+    const m = html.match(re)
+    return m?.[1] || ''
+  }
+  return {
+    ogTitle: pick(/property="og:title"\s+content="([^"]+)"/) || pick(/content="([^"]+)"\s+property="og:title"/),
+    ogImage: pick(/property="og:image"\s+content="([^"]+)"/) || pick(/content="([^"]+)"\s+property="og:image"/),
+    twCard: pick(/name="twitter:card"\s+content="([^"]+)"/) || pick(/content="([^"]+)"\s+name="twitter:card"/),
+  }
+})
+ok('og title set', Boolean(ogMeta.ogTitle), ogMeta.ogTitle.slice(0, 60))
+ok('og image set', Boolean(ogMeta.ogImage), ogMeta.ogImage.slice(0, 80))
+ok('twitter large image', ogMeta.twCard === 'summary_large_image', ogMeta.twCard)
 ok('comment rules', await page.getByText('留言規則').isVisible())
 ok(
   'no sample/cron disclaimer',
@@ -359,6 +399,19 @@ await nick.waitFor({ state: 'visible', timeout: 15000 })
 await nick.scrollIntoViewIfNeeded()
 await nick.fill('小羊')
 await page.getByPlaceholder('分享你的反思、鼓勵或禱告…').fill('今天被安慰到了，謝謝。')
+// Anti-bot startedAt guard rejects submits under ~1.2s after the form mounts.
+await page.waitForTimeout(1500)
+const commentPost = page.waitForResponse(
+  (r) =>
+    r.url().includes('/api/comments') &&
+    r.request().method() === 'POST' &&
+    !r.url().includes('/report'),
+)
+await page.getByRole('button', { name: '送出留言' }).click()
+const commentRes = await commentPost
+ok('comment api accepted', commentRes.ok(), String(commentRes.status()))
+await page.locator('.comment-list').getByText('今天被安慰到了').waitFor({ state: 'visible', timeout: 10000 })
+ok('comment posted', await page.locator('.comment-list').getByText('今天被安慰到了').isVisible())
 // honeypot must stay empty; filled honeypot should not create a real comment
 const honeypotBlocked = await page.evaluate(async () => {
   const res = await fetch('/api/comments', {
@@ -376,9 +429,32 @@ const honeypotBlocked = await page.evaluate(async () => {
   return { ok: res.ok, id: data.comment?.id }
 })
 ok('honeypot swallows spam', honeypotBlocked.ok && honeypotBlocked.id === '0', JSON.stringify(honeypotBlocked))
-await page.getByRole('button', { name: '送出留言' }).click()
-await page.waitForTimeout(800)
-ok('comment posted', await page.getByText('今天被安慰到了').first().isVisible())
+const reportBtn = page.locator('.comment-list').getByRole('button', { name: '檢舉' }).first()
+await reportBtn.waitFor({ state: 'visible', timeout: 10000 })
+ok('comment report affordance', await reportBtn.isVisible())
+await reportBtn.click()
+ok('comment report reasons', await page.getByRole('button', { name: '確認檢舉' }).isVisible())
+await Promise.all([
+  page.waitForResponse((r) => r.url().includes('/report') && r.request().method() === 'POST'),
+  page.getByRole('button', { name: '確認檢舉' }).click(),
+])
+ok('comment reported', await page.getByText(/已檢舉|已收到檢舉/).first().isVisible())
+const reportApi = await page.evaluate(async () => {
+  const list = await (await fetch('/api/comments')).json()
+  const target = (list.comments || []).find((c) => !c.is_admin && c.id !== '0')
+  if (!target) return { skip: true }
+  const res = await fetch(`/api/comments/${encodeURIComponent(target.id)}/report`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reason: '其他' }),
+  })
+  return { status: res.status, body: await res.json().catch(() => ({})) }
+})
+ok(
+  'report rate limit per comment',
+  reportApi.skip || reportApi.status === 429,
+  JSON.stringify(reportApi),
+)
 await page.screenshot({ path: `${out}/daily_comments.png`, fullPage: true })
 
 await page.goto(`${base}/matthew`, { waitUntil: 'networkidle' })
@@ -472,6 +548,8 @@ await page.screenshot({ path: `${out}/home_with_chaji.png` })
 await page.goto(`${base}/privacy`, { waitUntil: 'networkidle' })
 ok('privacy page', await page.getByRole('heading', { name: '私隱說明' }).isVisible())
 ok('privacy comments note', await page.getByText(/每日繪卷留言/).isVisible())
+ok('privacy report note', await page.getByText(/留言檢舉/).isVisible())
+ok('privacy bible progress note', await page.getByText(/聖經續讀/).isVisible())
 const robots = await page.evaluate(async () => {
   const res = await fetch('/robots.txt')
   const text = await res.text()
@@ -526,6 +604,29 @@ await page.waitForURL('**/bible/John/3')
 await page.getByText(/上帝愛世人/).waitFor({ state: 'visible', timeout: 15000 })
 ok('bible verse', await page.getByText(/上帝愛世人/).isVisible())
 await page.screenshot({ path: `${out}/bible_john3.png`, fullPage: true })
+await page.waitForTimeout(400)
+const progressStored = await page.evaluate(() => {
+  try {
+    const raw = localStorage.getItem('guangdao.bible.progress.v1')
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
+})
+ok(
+  'bible progress saved',
+  progressStored?.bookId === 'John' && Number(progressStored?.chapter) === 3,
+  JSON.stringify(progressStored),
+)
+await page.goto(base, { waitUntil: 'networkidle' })
+ok(
+  'home continue reading',
+  await page.getByRole('link', { name: /繼續閱讀 · 約翰福音 3章/ }).isVisible(),
+)
+await page.getByRole('link', { name: /繼續閱讀 · 約翰福音 3章/ }).click()
+await page.waitForURL('**/bible/John/3**')
+await page.getByText(/上帝愛世人/).waitFor({ state: 'visible', timeout: 15000 })
+ok('continue opens chapter', await page.getByText(/上帝愛世人/).isVisible())
 
 console.log(log.join('\n'))
 console.log('ALL_SMOKE_PASSED')

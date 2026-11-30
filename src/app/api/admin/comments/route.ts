@@ -15,6 +15,7 @@ type CommentRow = {
   is_admin: boolean
   parent_id: string | null
   created_at: string
+  report_count?: number
 }
 
 export async function GET(request: Request) {
@@ -27,12 +28,18 @@ export async function GET(request: Request) {
 
   try {
     const rows = await sql<CommentRow>(
-      `select id::text, story_date::text, nickname, body, hidden, is_admin,
-              parent_id::text, created_at::text
-       from comments
-       where story_date = $1::date
-         and ($2::boolean or hidden = false)
-       order by created_at desc
+      `select c.id::text, c.story_date::text, c.nickname, c.body, c.hidden, c.is_admin,
+              c.parent_id::text, c.created_at::text,
+              coalesce(r.report_count, 0)::int as report_count
+       from comments c
+       left join (
+         select comment_id, count(*)::int as report_count
+         from comment_reports
+         group by comment_id
+       ) r on r.comment_id = c.id
+       where c.story_date = $1::date
+         and ($2::boolean or c.hidden = false)
+       order by coalesce(r.report_count, 0) desc, c.created_at desc
        limit 200`,
       [date, includeHidden],
     )
