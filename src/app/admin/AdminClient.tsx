@@ -80,6 +80,7 @@ export function AdminClient() {
   const [usageStats, setUsageStats] = useState<UsageStats | null>(null)
   const [archiveOpenDate, setArchiveOpenDate] = useState<string | null>(null)
   const [archiveComments, setArchiveComments] = useState<AdminComment[]>([])
+  const [xaiHint, setXaiHint] = useState('')
 
   const refreshMe = useCallback(async () => {
     const res = await fetch('/api/admin/me')
@@ -97,6 +98,7 @@ export function AdminClient() {
       authenticated?: boolean
       today?: string
       tomorrow?: string
+      xaiKey?: { present?: boolean; looksLikeXai?: boolean; hint?: string }
     }
     setAuthed(Boolean(data.authenticated))
     if (data.today) {
@@ -105,6 +107,7 @@ export function AdminClient() {
       setEditDate((prev) => prev || data.today || '')
     }
     if (data.tomorrow) setTomorrow(data.tomorrow)
+    setXaiHint(data.xaiKey?.hint || '')
   }, [])
 
   const loadSettings = useCallback(async () => {
@@ -607,6 +610,12 @@ export function AdminClient() {
           <h2 className="admin-section-title">插畫 GEN</h2>
           <p className="admin-lead">
             預設人手：建立文字時不自動畫圖，由你按「GEN 圖」。若開啟自動，仍可隨時「再 GEN 圖」。
+            {xaiHint ? (
+              <>
+                <br />
+                執行環境：{xaiHint}
+              </>
+            ) : null}
           </p>
           <div className="admin-choice-row" role="radiogroup" aria-label="插畫模式">
             <button

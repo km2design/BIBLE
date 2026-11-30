@@ -214,16 +214,20 @@ async function ensureStoryImage(
   story: DailyStory,
   apiKey: string | undefined,
   force = false,
-): Promise<boolean> {
-  if (!force && (await hasStoredImage(date))) return false
-  if (!apiKey) return false
+): Promise<{ generated: boolean; reason?: string }> {
+  if (!force && (await hasStoredImage(date))) {
+    return { generated: false, reason: '插畫已存在' }
+  }
+  if (!apiKey) {
+    return { generated: false, reason: '缺少 XAI_API_KEY，改顯示預設英雄圖' }
+  }
   try {
     const image = await generateStoryImage(story, apiKey)
-    if (!image) return false
+    if (!image.ok) return { generated: false, reason: image.error }
     await saveStoryImage(date, image.mime, image.bytes)
-    return true
+    return { generated: true }
   } catch {
-    return false
+    return { generated: false, reason: '插畫生成例外失敗' }
   }
 }
 
@@ -443,7 +447,7 @@ export async function ensureStoryForDate(date: string): Promise<{
 
   async function maybeImage(story: DailyStory, force = false): Promise<boolean> {
     if (!settings.autoGenImage && !force) return false
-    return ensureStoryImage(date, story, apiKey, force)
+    return (await ensureStoryImage(date, story, apiKey, force)).generated
   }
 
   if (before && (before.source === 'approved' || before.source === 'grok')) {
@@ -925,26 +929,14 @@ export async function regenerateAdminImage(
   }
 
   const apiKey = process.env.XAI_API_KEY?.trim()
-  if (!apiKey) {
-    return {
-      generated: false,
-      hasImage: await hasStoredImage(date),
-      reason: '缺少 XAI_API_KEY，改顯示預設英雄圖',
-      story: saved.story,
-      source: saved.source,
-    }
-  }
-
-  const generated = await ensureStoryImage(date, saved.story, apiKey, force)
+  const result = await ensureStoryImage(date, saved.story, apiKey, force)
   const hasImage = await hasStoredImage(date)
   return {
-    generated,
+    generated: result.generated,
     hasImage,
-    reason: generated
+    reason: result.generated
       ? undefined
-      : force
-        ? '插畫生成失敗，請稍後再試'
-        : '插畫已存在',
+      : result.reason || (force ? '插畫生成失敗，請稍後再試' : '插畫已存在'),
     story: {
       ...saved.story,
       imageUrl: hasImage ? adminImagePreviewUrl(date, Date.now()) : DEFAULT_HERO_PATH,

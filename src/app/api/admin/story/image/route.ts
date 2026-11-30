@@ -11,6 +11,8 @@ import {
 } from '../../../../../lib/grokDaily'
 
 export const dynamic = 'force-dynamic'
+/** Image GEN can take 30–60s against xAI; allow host to wait. */
+export const maxDuration = 90
 
 async function defaultHeroResponse(): Promise<NextResponse> {
   try {
