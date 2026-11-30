@@ -15,6 +15,7 @@ type AdminComment = {
   is_admin: boolean
   parent_id: string | null
   created_at: string
+  report_count?: number
 }
 
 type ArchiveItem = {
@@ -861,12 +862,18 @@ export function AdminClient() {
           </form>
           <ul className="admin-comment-list">
             {comments.map((c) => (
-              <li key={c.id} className={c.hidden ? 'is-hidden' : undefined}>
+              <li
+                key={c.id}
+                className={[c.hidden ? 'is-hidden' : '', (c.report_count || 0) > 0 ? 'has-reports' : '']
+                  .filter(Boolean)
+                  .join(' ') || undefined}
+              >
                 <div className="admin-comment-head">
                   <strong>
                     #{c.id} {c.nickname}
                     {c.is_admin ? ' · 版主' : ''}
                     {c.hidden ? ' · 已刪' : ''}
+                    {(c.report_count || 0) > 0 ? ` · 檢舉 ${c.report_count}` : ''}
                   </strong>
                   <time>{c.created_at}</time>
                 </div>
@@ -1013,12 +1020,21 @@ export function AdminClient() {
                       </li>
                     ) : (
                       archiveComments.map((c) => (
-                        <li key={c.id} className={c.hidden ? 'is-hidden' : undefined}>
+                        <li
+                          key={c.id}
+                          className={[
+                            c.hidden ? 'is-hidden' : '',
+                            (c.report_count || 0) > 0 ? 'has-reports' : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' ') || undefined}
+                        >
                           <div className="admin-comment-head">
                             <strong>
                               #{c.id} {c.nickname}
                               {c.is_admin ? ' · 版主' : ''}
                               {c.hidden ? ' · 已刪' : ''}
+                              {(c.report_count || 0) > 0 ? ` · 檢舉 ${c.report_count}` : ''}
                             </strong>
                             <time>{c.created_at}</time>
                           </div>
