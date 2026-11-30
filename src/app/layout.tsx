@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import { Analytics } from '@vercel/analytics/next'
 import { AppShell } from '../components/AppShell'
 import '@fontsource/noto-serif-tc/chinese-traditional-400.css'
 import '@fontsource/noto-serif-tc/chinese-traditional-700.css'
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="zh-Hant">
       <body>
         <AppShell>{children}</AppShell>
+        <Analytics />
       </body>
     </html>
   )
