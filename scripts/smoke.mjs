@@ -322,6 +322,16 @@ ok('daily wisdom', await page.getByText('人生智慧').isVisible())
 ok('daily devotion', await page.getByText('當日靈修反思').isVisible())
 ok('no devotion tip sfx', (await page.getByRole('button', { name: '播放靈修提示音' }).count()) === 0)
 ok('daily share button', await page.getByRole('button', { name: '分享今日繪卷' }).isVisible())
+const shareOrder = await page.evaluate(() => {
+  const share = document.querySelector('.daily-share')
+  const comments = document.querySelector('.comment-section')
+  const devotion = document.querySelector('.devotion-block')
+  if (!share || !comments || !devotion) return false
+  const afterDevotion = Boolean(devotion.compareDocumentPosition(share) & Node.DOCUMENT_POSITION_FOLLOWING)
+  const beforeComments = Boolean(share.compareDocumentPosition(comments) & Node.DOCUMENT_POSITION_FOLLOWING)
+  return afterDevotion && beforeComments
+})
+ok('share sits before comments', shareOrder)
 const ogMeta = await page.evaluate(async () => {
   const html = await (await fetch('/daily')).text()
   const pick = (re) => {
@@ -335,7 +345,14 @@ const ogMeta = await page.evaluate(async () => {
   }
 })
 ok('og title set', Boolean(ogMeta.ogTitle), ogMeta.ogTitle.slice(0, 60))
-ok('og image set', Boolean(ogMeta.ogImage), ogMeta.ogImage.slice(0, 80))
+ok(
+  'og image set',
+  Boolean(ogMeta.ogImage) &&
+    (ogMeta.ogImage.includes(`/api/daily/image?date=${todayHk}`) ||
+      ogMeta.ogImage.includes('/daily/default-hero.jpg')) &&
+    ogMeta.ogImage.startsWith('http'),
+  ogMeta.ogImage.slice(0, 120),
+)
 ok('twitter large image', ogMeta.twCard === 'summary_large_image', ogMeta.twCard)
 ok('comment rules', await page.getByText('留言規則').isVisible())
 ok(

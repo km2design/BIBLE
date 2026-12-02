@@ -157,7 +157,6 @@ function DailyClientInner() {
             <span className="wisdom-tag">{story.wisdomKind}</span>
             <h1>{story.title}</h1>
             <p className="daily-story">{story.story}</p>
-            <DailyShareButton date={viewDate} title={story.title} wisdom={story.wisdom} />
           </section>
 
           <section className="daily-block verse-block">
@@ -178,6 +177,15 @@ function DailyClientInner() {
               <h3>簡短禱告</h3>
               <p>{story.prayer}</p>
             </div>
+          </section>
+
+          <section className="daily-block daily-share-block">
+            <DailyShareButton
+              date={viewDate}
+              title={story.title}
+              wisdom={story.wisdom}
+              imageUrl={heroSrc}
+            />
           </section>
 
           <CommentSection date={viewDate} />

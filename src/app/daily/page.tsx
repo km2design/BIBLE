@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
+import { headers } from 'next/headers'
 import { dateKey } from '../../data/dailyStories'
 import { getDailyStory } from '../../lib/grokDaily'
-import { SITE_ORIGIN } from '../../lib/site'
+import { originFromHost } from '../../lib/site'
 import { DailyClient } from './DailyClient'
 
 type Props = {
@@ -18,6 +19,11 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const date = resolveDate(params.date)
   const { story } = await getDailyStory(date)
 
+  const headerList = await headers()
+  const origin = originFromHost(
+    headerList.get('x-forwarded-host') || headerList.get('host'),
+    headerList.get('x-forwarded-proto'),
+  )
   const title = story ? `${story.title} · 光道每日繪卷` : '每日智慧繪卷 · 光道'
   const description =
     story?.wisdom ||
@@ -27,16 +33,16 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     story?.imageUrl && story.imageUrl.startsWith('/api/')
       ? `/api/daily/image?date=${encodeURIComponent(date)}`
       : story?.imageUrl || '/daily/default-hero.jpg'
-  const imageUrl = imagePath.startsWith('http') ? imagePath : `${SITE_ORIGIN}${imagePath}`
+  const imageUrl = imagePath.startsWith('http') ? imagePath : `${origin}${imagePath}`
 
   return {
     title,
     description,
-    alternates: { canonical: `${SITE_ORIGIN}${path}` },
+    alternates: { canonical: `${origin}${path}` },
     openGraph: {
       title,
       description,
-      url: `${SITE_ORIGIN}${path}`,
+      url: `${origin}${path}`,
       siteName: '光道',
       locale: 'zh_HK',
       type: 'article',
