@@ -8,12 +8,10 @@ import { CommentSection } from '../../components/CommentSection'
 import { DailyShareButton } from '../../components/DailyShareButton'
 import type { DailyStory } from '../../data/dailyStories'
 import { DAILY_ARCHIVE_START, dateKey } from '../../data/dailyStories'
-import { useAudioSettings } from '../../context/AudioSettings'
 
 const DEFAULT_HERO = '/daily/default-hero.jpg'
 
 function DailyClientInner() {
-  const audio = useAudioSettings()
   const router = useRouter()
   const searchParams = useSearchParams()
   const today = dateKey()
@@ -180,16 +178,6 @@ function DailyClientInner() {
               <h3>簡短禱告</h3>
               <p>{story.prayer}</p>
             </div>
-            <button
-              type="button"
-              className="btn soft"
-              onClick={() => {
-                audio.unlock()
-                audio.playSfx('devotion')
-              }}
-            >
-              播放靈修提示音
-            </button>
           </section>
 
           <CommentSection date={viewDate} />

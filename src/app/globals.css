@@ -1509,10 +1509,6 @@ button.back-link {
   color: var(--gold-soft);
 }
 
-.devotion-block .btn.soft {
-  margin-top: 0.5rem;
-}
-
 .comment-section {
   padding: 1.25rem 1.5rem 2rem;
   border-top: 1px solid var(--line);

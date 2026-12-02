@@ -42,7 +42,7 @@ type AudioSettingsApi = AudioSettingsState & {
   setNatureId: (id: NatureId) => void
   setNatureOn: (on: boolean) => void
   setNatureVolume: (v: number) => void
-  playSfx: (kind: 'scene' | 'tap' | 'devotion') => void
+  playSfx: (kind: 'scene' | 'tap') => void
   unlock: () => void
 }
 
@@ -104,7 +104,7 @@ export function AudioSettingsProvider({ children }: { children: ReactNode }) {
     void engineRef.current?.resume()
   }, [])
 
-  const playSfx = useCallback((kind: 'scene' | 'tap' | 'devotion') => {
+  const playSfx = useCallback((kind: 'scene' | 'tap') => {
     engineRef.current?.playSfx(kind)
   }, [])
 

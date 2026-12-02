@@ -10,7 +10,7 @@ export type AudioEngine = {
   setBgm: (id: BgmId, enabled: boolean, volume: number) => void
   setNature: (id: NatureId, enabled: boolean, volume: number) => void
   setSfx: (enabled: boolean, volume: number) => void
-  playSfx: (kind: 'scene' | 'tap' | 'devotion') => void
+  playSfx: (kind: 'scene' | 'tap') => void
   dispose: () => void
 }
 
@@ -183,7 +183,7 @@ export function createAudioEngine(): AudioEngine {
     })
   }
 
-  function playSfx(kind: 'scene' | 'tap' | 'devotion') {
+  function playSfx(kind: 'scene' | 'tap') {
     ensure()
     if (!ctx || !sfxBus || !masterOn || !sfxEnabled) return
     void ctx.resume()
@@ -224,23 +224,7 @@ export function createAudioEngine(): AudioEngine {
       osc2.start(now)
       osc.stop(now + 0.6)
       osc2.stop(now + 0.6)
-      return
     }
-
-    ;[523.25, 659.25, 783.99].forEach((f, i) => {
-      const osc = ctx!.createOscillator()
-      const gain = ctx!.createGain()
-      const t = now + i * 0.12
-      osc.type = 'sine'
-      osc.frequency.value = f
-      gain.gain.setValueAtTime(0.0001, t)
-      gain.gain.exponentialRampToValueAtTime(0.08, t + 0.04)
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.2)
-      osc.connect(gain)
-      gain.connect(sfxBus!)
-      osc.start(t)
-      osc.stop(t + 1.25)
-    })
   }
 
   function syncPlayback() {

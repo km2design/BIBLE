@@ -320,6 +320,7 @@ ok(
 )
 ok('daily wisdom', await page.getByText('人生智慧').isVisible())
 ok('daily devotion', await page.getByText('當日靈修反思').isVisible())
+ok('no devotion tip sfx', (await page.getByRole('button', { name: '播放靈修提示音' }).count()) === 0)
 ok('daily share button', await page.getByRole('button', { name: '分享今日繪卷' }).isVisible())
 const ogMeta = await page.evaluate(async () => {
   const html = await (await fetch('/daily')).text()
